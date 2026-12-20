@@ -50,6 +50,9 @@ public static class ObservabilityExtensions
     {
         builder.Logging.ClearProviders();
 
+        // Just the trace id: span and parent ids make every console line unreadable.
+        builder.Logging.Configure(options => options.ActivityTrackingOptions = ActivityTrackingOptions.TraceId);
+
         if (string.Equals(builder.Configuration["LOG_FORMAT"], "json", StringComparison.OrdinalIgnoreCase))
         {
             builder.Logging.AddJsonConsole(options => options.IncludeScopes = true);

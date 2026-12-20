@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+tests/
+ai/
+docs/
+.claude/
+.github/
+*.md
+.env
