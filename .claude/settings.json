@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "dotnet build --nologo -v q && dotnet test tests/Zapper.Payments.UnitTests --nologo -v q && dotnet test tests/Zapper.Payments.ArchitectureTests --nologo -v q" }
+        ]
+      }
+    ]
+  }
+}

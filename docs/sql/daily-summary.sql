@@ -1,0 +1,1 @@
+-- Daily payment summary by sub-merchant and currency. Written with its spec.
