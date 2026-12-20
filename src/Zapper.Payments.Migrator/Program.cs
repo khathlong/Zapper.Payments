@@ -3,10 +3,12 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Zapper.Payments.Application.Persistence;
 using Zapper.Payments.Infrastructure.Configuration;
+using Zapper.Payments.Infrastructure.Observability;
 using Zapper.Payments.Infrastructure.Persistence;
 using Zapper.Payments.Migrator;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.AddObservability("zapper-payments-migrator");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddPaymentsDatabase(builder.Configuration.GetRequired(EnvironmentVariables.PaymentsDbConnection));
 
