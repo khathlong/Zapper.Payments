@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="NUnit.Analyzers" />
+    <PackageReference Include="TngTech.ArchUnitNET.NUnit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Zapper.Payments.Domain\Zapper.Payments.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Zapper.Payments.Application\Zapper.Payments.Application.csproj" />
+    <ProjectReference Include="..\..\src\Zapper.Payments.Infrastructure\Zapper.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Zapper.Payments.Api\Zapper.Payments.Api.csproj" />
+    <ProjectReference Include="..\..\src\Zapper.Payments.Worker\Zapper.Payments.Worker.csproj" />
+    <ProjectReference Include="..\..\src\Zapper.Payments.Migrator\Zapper.Payments.Migrator.csproj" />
+    <ProjectReference Include="..\..\src\Acme.Stub\Acme.Stub.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

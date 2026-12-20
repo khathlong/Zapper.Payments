@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Zapper.Payments.Application\Zapper.Payments.Application.csproj" />
+    <ProjectReference Include="..\..\src\Zapper.Payments.Infrastructure\Zapper.Payments.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Acme.Stub/Acme.Stub.csproj" />
+    <Project Path="src/Zapper.Payments.Api/Zapper.Payments.Api.csproj" />
+    <Project Path="src/Zapper.Payments.Application/Zapper.Payments.Application.csproj" />
+    <Project Path="src/Zapper.Payments.Domain/Zapper.Payments.Domain.csproj" />
+    <Project Path="src/Zapper.Payments.Infrastructure/Zapper.Payments.Infrastructure.csproj" />
+    <Project Path="src/Zapper.Payments.Migrator/Zapper.Payments.Migrator.csproj" />
+    <Project Path="src/Zapper.Payments.Worker/Zapper.Payments.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Zapper.Payments.ArchitectureTests/Zapper.Payments.ArchitectureTests.csproj" />
+    <Project Path="tests/Zapper.Payments.IntegrationTests/Zapper.Payments.IntegrationTests.csproj" />
+    <Project Path="tests/Zapper.Payments.UnitTests/Zapper.Payments.UnitTests.csproj" />
+  </Folder>
+</Solution>
