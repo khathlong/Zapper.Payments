@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using Zapper.Payments.Application.Persistence;
+using Zapper.Payments.Infrastructure.Persistence;
 
 #nullable disable
 
@@ -16,7 +16,7 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220174644_InitialCreate";
+    public override string LastMigrationId => "20261221170259_AddInboxProcessingFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -78,7 +78,6 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("payment_id");
 
                 b.Property<string>("RequestBody")
-                    .IsRequired()
                     .HasColumnType("jsonb")
                     .HasColumnName("request_body");
 
@@ -101,9 +100,19 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
-                b.Property<int>("Attempts")
-                    .HasColumnType("integer")
-                    .HasColumnName("attempts");
+                b.Property<DateTimeOffset>("AvailableAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("available_at")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("BodyEncoding")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasDefaultValue("utf8")
+                    .HasColumnName("body_encoding");
 
                 b.Property<string>("DedupeKey")
                     .IsRequired()
@@ -111,9 +120,33 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(150)")
                     .HasColumnName("dedupe_key");
 
+                b.Property<int>("FailureCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("failure_count");
+
                 b.Property<string>("LastError")
                     .HasColumnType("text")
                     .HasColumnName("last_error");
+
+                b.Property<string>("LockedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("locked_by");
+
+                b.Property<DateTimeOffset?>("LockedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("locked_until");
+
+                b.Property<int>("NotFoundAttempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("not_found_attempts");
+
+                b.Property<string>("ParkedReason")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("parked_reason");
 
                 b.Property<DateTimeOffset?>("ProcessedAt")
                     .HasColumnType("timestamp with time zone")
@@ -154,6 +187,10 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_inbox_messages");
 
+                b.HasIndex("AvailableAt")
+                    .HasDatabaseName("ix_inbox_messages_available_at")
+                    .HasFilter("status = 'Pending'");
+
                 b.HasIndex("Source", "DedupeKey")
                     .IsUnique()
                     .HasDatabaseName("ix_inbox_messages_source_dedupe_key");
@@ -175,6 +212,12 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("available_at");
 
+                b.Property<int>("ClaimCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("claim_count");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -182,6 +225,10 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("ExpiresAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset?>("FirstSentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("first_sent_at");
 
                 b.Property<string>("LastError")
                     .HasColumnType("text")
@@ -259,6 +306,14 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(64)")
                     .HasColumnName("app_payment_id");
 
+                b.Property<string>("AttentionReasons")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasDefaultValue("")
+                    .HasColumnName("attention_reasons");
+
                 b.Property<string>("AuthCode")
                     .HasMaxLength(6)
                     .HasColumnType("character varying(6)")
@@ -296,16 +351,34 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
 
+                b.Property<DateTimeOffset?>("LastSentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_sent_at");
+
+                b.Property<DateTimeOffset?>("NextReconcileAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_reconcile_at");
+
                 b.Property<string>("OrderNumber")
                     .IsRequired()
                     .HasMaxLength(12)
                     .HasColumnType("character varying(12)")
                     .HasColumnName("order_number");
 
+                b.Property<DateTimeOffset?>("OutcomeAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("outcome_at");
+
                 b.Property<string>("ReconId")
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
                     .HasColumnName("recon_id");
+
+                b.Property<int>("ReconcileAttempts")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("reconcile_attempts");
 
                 b.Property<long>("RefundedAmount")
                     .ValueGeneratedOnAdd()
@@ -320,20 +393,33 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("request_hash")
                     .IsFixedLength();
 
+                b.Property<bool>("RequiresAttention")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("requires_attention");
+
                 b.Property<string>("ResponseCode")
                     .HasMaxLength(3)
                     .HasColumnType("character varying(3)")
                     .HasColumnName("response_code");
 
-                b.Property<string>("ResponseDescription")
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("response_description");
-
                 b.Property<string>("ResponseSource")
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
                     .HasColumnName("response_source");
+
+                b.Property<bool>("Retryable")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("retryable");
+
+                b.Property<long>("ReversedAmount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasDefaultValue(0L)
+                    .HasColumnName("reversed_amount");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -341,15 +427,15 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("status");
 
+                b.Property<Guid>("StoredCardId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("stored_card_id");
+
                 b.Property<string>("SubMerchantId")
                     .IsRequired()
                     .HasMaxLength(15)
                     .HasColumnType("character varying(15)")
                     .HasColumnName("sub_merchant_id");
-
-                b.Property<DateTimeOffset?>("SubmittedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("submitted_at");
 
                 b.Property<string>("TransactionId")
                     .IsRequired()
@@ -374,12 +460,23 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_payments_app_payment_id");
 
+                b.HasIndex("LastSentAt")
+                    .HasDatabaseName("ix_payments_last_sent_at")
+                    .HasFilter("status = 'Submitted'");
+
+                b.HasIndex("NextReconcileAt")
+                    .HasDatabaseName("ix_payments_next_reconcile_at")
+                    .HasFilter("status = 'Unknown' OR authorised_amount IS NULL");
+
                 b.HasIndex("OrderNumber")
                     .IsUnique()
                     .HasDatabaseName("ix_payments_order_number");
 
                 b.HasIndex("Status")
                     .HasDatabaseName("ix_payments_status");
+
+                b.HasIndex("StoredCardId")
+                    .HasDatabaseName("ix_payments_stored_card_id");
 
                 b.HasIndex("TransactionId")
                     .IsUnique()
@@ -397,9 +494,27 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("AcmeTransactionAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("acme_transaction_at");
+
                 b.Property<long?>("Amount")
                     .HasColumnType("bigint")
                     .HasColumnName("amount");
+
+                b.Property<string>("AuthCode")
+                    .HasMaxLength(6)
+                    .HasColumnType("character varying(6)")
+                    .HasColumnName("auth_code");
+
+                b.Property<long?>("AuthorisedAmount")
+                    .HasColumnType("bigint")
+                    .HasColumnName("authorised_amount");
+
+                b.Property<string>("ClientMessage")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("client_message");
 
                 b.Property<string>("EventType")
                     .IsRequired()
@@ -415,6 +530,16 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("payment_id");
 
+                b.Property<string>("Reason")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("reason");
+
+                b.Property<string>("ReconId")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("recon_id");
+
                 b.Property<DateTimeOffset>("RecordedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("recorded_at");
@@ -423,6 +548,11 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(3)
                     .HasColumnType("character varying(3)")
                     .HasColumnName("response_code");
+
+                b.Property<string>("ResponseSource")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("response_source");
 
                 b.Property<string>("Source")
                     .IsRequired()
@@ -438,6 +568,9 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_payment_events");
+
+                b.HasIndex("EventType", "OccurredAt")
+                    .HasDatabaseName("ix_payment_events_event_type_occurred_at");
 
                 b.HasIndex("PaymentId", "SourceEventKey")
                     .IsUnique()
@@ -550,6 +683,13 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Zapper.Payments.Domain.Entities.Payment", b =>
             {
+                b.HasOne("Zapper.Payments.Domain.Entities.StoredCard", null)
+                    .WithMany()
+                    .HasForeignKey("StoredCardId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_payments_stored_cards_stored_card_id");
+
                 b.HasOne("Zapper.Payments.Domain.Entities.SubMerchant", null)
                     .WithMany()
                     .HasForeignKey("SubMerchantId")

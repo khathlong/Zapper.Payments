@@ -20,6 +20,8 @@
     <ProjectReference Include="..\..\src\Zapper.Payments.Api\Zapper.Payments.Api.csproj" />
     <ProjectReference Include="..\..\src\Zapper.Payments.Worker\Zapper.Payments.Worker.csproj" />
     <ProjectReference Include="..\..\src\Zapper.Payments.Infrastructure\Zapper.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Acme.Stub\Acme.Stub.csproj" />
+    <ProjectReference Include="..\..\src\Zapper.Payments.Migrator\Zapper.Payments.Migrator.csproj" />
   </ItemGroup>
 
   <ItemGroup>

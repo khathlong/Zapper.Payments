@@ -9,6 +9,7 @@ COPY src/Zapper.Payments.Infrastructure/*.csproj src/Zapper.Payments.Infrastruct
 COPY src/Zapper.Payments.Worker/*.csproj src/Zapper.Payments.Worker/
 RUN dotnet restore src/Zapper.Payments.Worker/Zapper.Payments.Worker.csproj
 
+COPY docs/sql/ docs/sql/
 COPY src/ src/
 RUN dotnet publish src/Zapper.Payments.Worker/Zapper.Payments.Worker.csproj \
     -c Release -o /app --no-restore

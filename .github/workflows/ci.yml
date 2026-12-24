@@ -11,3 +11,5 @@ jobs:
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release
+      - run: cp .env.example .env
+      - run: docker compose build

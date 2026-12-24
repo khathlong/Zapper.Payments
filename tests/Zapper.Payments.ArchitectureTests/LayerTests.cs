@@ -6,8 +6,8 @@ namespace Zapper.Payments.ArchitectureTests;
 [TestFixture]
 public sealed class LayerTests
 {
-    private const string Contracts = @"^Zapper\.Payments\.Infrastructure\.Acme\.Contracts";
-    private const string Acme = @"^Zapper\.Payments\.Infrastructure\.Acme";
+    private const string Contracts = @"^Zapper\.Payments\.Infrastructure\.Models\.Acme\.Contracts";
+    private const string Acme = @"^Zapper\.Payments\.Infrastructure\.(\w+\.)?Acme(\.|$)";
 
     private static IEnumerable<string> References(System.Reflection.Assembly assembly) =>
         assembly.GetReferencedAssemblies().Select(x => x.Name!);
@@ -20,10 +20,11 @@ public sealed class LayerTests
             Is.Empty);
 
     [Test, Property("Req", "REQ-SETUP")]
-    public void Application_does_not_depend_on_infrastructure_Npgsql_or_AspNetCore() =>
+    public void Application_does_not_depend_on_infrastructure_persistence_or_AspNetCore() =>
         Assert.That(
             References(Solution.Application).Where(name =>
                 name.StartsWith("Npgsql", StringComparison.Ordinal)
+                || name.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
                 || name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
                 || name == "Zapper.Payments.Infrastructure"),
             Is.Empty);
@@ -48,11 +49,22 @@ public sealed class LayerTests
     [Test, Property("Req", "REQ-SETUP")]
     public void Api_does_not_reference_the_Acme_client()
     {
-        var client = Classes().That().HaveFullName("Zapper.Payments.Infrastructure.Acme.AcmeClient");
+        var client = Classes().That().HaveFullName("Zapper.Payments.Infrastructure.Services.Acme.AcmeClientService");
         Assert.That(client.GetObjects(Solution.Architecture), Is.Not.Empty);
 
         Types().That().ResideInAssembly(Solution.Api)
             .Should().NotDependOnAny(client)
+            .Check(Solution.Architecture);
+    }
+
+    [Test, Property("Req", "REQ-SETUP")]
+    public void Api_and_Worker_do_not_touch_the_database_directly()
+    {
+        var context = Classes().That().HaveFullName("Zapper.Payments.Infrastructure.Persistence.PaymentsDbContext");
+        Assert.That(context.GetObjects(Solution.Architecture), Is.Not.Empty);
+
+        Types().That().ResideInAssembly(Solution.Api, Solution.Worker)
+            .Should().NotDependOnAny(context)
             .Check(Solution.Architecture);
     }
 }

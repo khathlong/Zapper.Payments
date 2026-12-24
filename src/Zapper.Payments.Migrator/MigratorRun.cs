@@ -1,17 +1,17 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
-using Zapper.Payments.Application.Persistence;
+using Microsoft.Extensions.Logging;
+using Zapper.Payments.Application.Interfaces.Seeding;
+using Zapper.Payments.Infrastructure.Persistence;
+using Zapper.Payments.Migrator.Constants;
 using Zapper.Payments.Migrator.Seed;
 
 namespace Zapper.Payments.Migrator;
 
 internal static partial class MigratorRun
 {
-    private const int ConnectionAttempts = 15;
-    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
-
     public static async Task ExecuteAsync(
         PaymentsDbContext db,
+        IHistoricPaymentSeederService historicPayments,
         TimeProvider timeProvider,
         ILogger logger,
         CancellationToken cancellationToken)
@@ -25,10 +25,10 @@ internal static partial class MigratorRun
                 LogPending(logger, pending.Count, string.Join(", ", pending));
                 break;
             }
-            catch (Exception exception) when (attempt < ConnectionAttempts && exception is not OperationCanceledException)
+            catch (Exception exception) when (attempt < MigratorConstants.ConnectionAttempts && exception is not OperationCanceledException)
             {
-                LogWaiting(logger, attempt, ConnectionAttempts, exception.Message);
-                await Task.Delay(RetryDelay, timeProvider, cancellationToken);
+                LogWaiting(logger, attempt, MigratorConstants.ConnectionAttempts, exception.Message);
+                await Task.Delay(MigratorConstants.RetryDelay, timeProvider, cancellationToken);
             }
         }
 
@@ -44,6 +44,15 @@ internal static partial class MigratorRun
             },
             cancellationToken);
         LogSeeded(logger, added);
+
+        // Each seeds in its own retried transaction, so this stays outside the execution strategy above.
+        var historic = 0;
+        foreach (var seed in SeedData.HistoricPayments)
+        {
+            historic += await historicPayments.SeedAsync(seed, cancellationToken) ? 1 : 0;
+        }
+
+        LogHistoricSeeded(logger, historic);
     }
 
     [LoggerMessage(LogLevel.Information, "{Count} pending migration(s): {Migrations}")]
@@ -57,6 +66,9 @@ internal static partial class MigratorRun
 
     [LoggerMessage(LogLevel.Information, "Seed data applied: {Added} row(s) added")]
     private static partial void LogSeeded(ILogger logger, int added);
+
+    [LoggerMessage(LogLevel.Information, "Historic payments added: {Added}")]
+    private static partial void LogHistoricSeeded(ILogger logger, int added);
 
     [LoggerMessage(LogLevel.Critical, "Migration failed")]
     public static partial void LogFailed(ILogger logger, Exception exception);

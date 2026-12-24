@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Zapper.Payments.Api\Zapper.Payments.Api.csproj" />
     <ProjectReference Include="..\..\src\Zapper.Payments.Domain\Zapper.Payments.Domain.csproj" />
     <ProjectReference Include="..\..\src\Zapper.Payments.Application\Zapper.Payments.Application.csproj" />
     <ProjectReference Include="..\..\src\Zapper.Payments.Infrastructure\Zapper.Payments.Infrastructure.csproj" />

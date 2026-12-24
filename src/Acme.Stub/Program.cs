@@ -1,10 +1,13 @@
 using System.Threading.RateLimiting;
-using Acme.Stub;
-using Acme.Stub.Scenarios;
+using Acme.Stub.Endpoints;
+using Acme.Stub.Helpers;
+using Acme.Stub.Interfaces;
+using Acme.Stub.Options;
+using Acme.Stub.Services;
 
 if (args is ["--health-check"])
 {
-    return await HealthProbe.CheckAsync();
+    return await HealthProbeHelper.CheckAsync();
 }
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,8 +22,9 @@ builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
 
 builder.Services.AddSingleton(StubSettings.From(builder.Configuration));
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<TransactionStore>();
-builder.Services.AddSingleton<WebhookSender>();
+builder.Services.AddSingleton<ITransactionStoreService, TransactionStoreService>();
+builder.Services.AddSingleton<IStatusEventStoreService, StatusEventStoreService>();
+builder.Services.AddSingleton<IWebhookSenderService, WebhookSenderService>();
 builder.Services.AddHttpClient();
 
 // Acme's account limit: 20 requests per second.

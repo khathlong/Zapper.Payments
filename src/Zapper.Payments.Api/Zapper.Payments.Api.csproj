@@ -3,7 +3,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Scalar.AspNetCore" />
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <ProjectReference Include="..\..\src\Zapper.Payments.Application\Zapper.Payments.Application.csproj" />
     <ProjectReference Include="..\..\src\Zapper.Payments.Infrastructure\Zapper.Payments.Infrastructure.csproj" />
   </ItemGroup>

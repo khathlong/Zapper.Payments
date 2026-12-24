@@ -1,3 +1,5 @@
+using Zapper.Payments.Domain.Enums;
+
 namespace Zapper.Payments.Domain.Entities;
 
 public sealed class AcmeInteraction
@@ -11,8 +13,8 @@ public sealed class AcmeInteraction
     public int? HttpStatus { get; set; }
     public long? DurationMs { get; set; }
 
-    /// <summary>Redacted JSON: card token and email are masked before storage.</summary>
-    public string RequestBody { get; set; } = string.Empty;
+    /// <summary>Redacted JSON: card token and email are masked before storage. Null for a query.</summary>
+    public string? RequestBody { get; set; }
 
     public string? ResponseBody { get; set; }
     public string? Error { get; set; }

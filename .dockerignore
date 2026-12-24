@@ -5,6 +5,7 @@
 tests/
 ai/
 docs/
+!docs/sql/
 .claude/
 .github/
 *.md

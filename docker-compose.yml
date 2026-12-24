@@ -1,7 +1,7 @@
 name: zapper-payments
 
 x-db: &db
-  PAYMENTS_DB_CONNECTION: Host=postgres;Port=5432;Database=payments;Username=payments;Password=${POSTGRES_PASSWORD:-payments_local}
+  PAYMENTS_DB_CONNECTION: Host=payments.database;Port=5432;Database=payments;Username=payments;Password=${POSTGRES_PASSWORD:?set it in .env (copy .env.example)}
 
 x-common: &common
   LOG_FORMAT: ${LOG_FORMAT:-text}
@@ -12,9 +12,9 @@ x-merchant: &merchant
   ACME_MERCHANT_ID: ${ACME_MERCHANT_ID:-8B67BF88-BB8D-4EB5-ADFC-0F5C97C7ED67}
 
 x-webhook-creds: &webhook-creds
-  ACME_ADVICE_USERNAME: ${ACME_ADVICE_USERNAME:-acme-advice}
-  ACME_ADVICE_PASSWORD: ${ACME_ADVICE_PASSWORD:-local-only-password}
-  ACME_WEBHOOK_SECRET: ${ACME_WEBHOOK_SECRET:-k7Qf2mZr9XpL4vNcA8sTgH3wYbE6dJ5u}
+  ACME_ADVICE_USERNAME: ${ACME_ADVICE_USERNAME:?set it in .env (copy .env.example)}
+  ACME_ADVICE_PASSWORD: ${ACME_ADVICE_PASSWORD:?set it in .env (copy .env.example)}
+  ACME_WEBHOOK_SECRET: ${ACME_WEBHOOK_SECRET:?set it in .env (copy .env.example)}
 
 x-app-healthcheck: &app-healthcheck
   interval: 10s
@@ -25,13 +25,14 @@ x-app-healthcheck: &app-healthcheck
 
 services:
   postgres:
+    container_name: payments.database
     image: postgres:18-alpine
     environment:
       POSTGRES_DB: payments
       POSTGRES_USER: payments
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-payments_local}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env (copy .env.example)}
     ports:
-      - "5432:5432"
+      - "5433:5432"   # 5433 on the host: a local PostgreSQL often holds 5432
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -43,6 +44,7 @@ services:
     restart: unless-stopped
 
   migrator:
+    container_name: payments.migrator
     build:
       context: .
       dockerfile: src/Zapper.Payments.Migrator/Dockerfile
@@ -55,12 +57,15 @@ services:
     restart: "no"
 
   api:
+    container_name: payments.api
     build:
       context: .
       dockerfile: src/Zapper.Payments.Api/Dockerfile
     environment:
       <<: [*db, *common, *merchant, *webhook-creds]
       OTEL_SERVICE_NAME: zapper-payments-api
+      ACME_ADVICE_PASSWORD_PREVIOUS: ${ACME_ADVICE_PASSWORD_PREVIOUS:-}
+      ACME_WEBHOOK_SECRET_PREVIOUS: ${ACME_WEBHOOK_SECRET_PREVIOUS:-}
       PAYMENT_SUBMISSION_EXPIRY_SECONDS: 60
     ports:
       - "5080:8080"
@@ -77,15 +82,18 @@ services:
     restart: unless-stopped
 
   acme-stub:
+    container_name: payments.acme-stub
     build:
       context: .
       dockerfile: src/Acme.Stub/Dockerfile
     environment:
       <<: [*common, *merchant, *webhook-creds]
       OTEL_SERVICE_NAME: acme-stub
-      ACME_API_KEY: ${ACME_API_KEY:-sk_test_local_only}
+      ACME_API_KEY: ${ACME_API_KEY:?set it in .env (copy .env.example)}
       ACME_STUB_ADVICE_URL: http://api:8080/webhooks/acme/advice
       ACME_STUB_STATUS_URL: http://api:8080/webhooks/acme/transaction-status
+      ACME_STUB_HANG_SECONDS: ${ACME_STUB_HANG_SECONDS:-45}
+      ACME_STUB_ADVICE_DELAY_MS: ${ACME_STUB_ADVICE_DELAY_MS:-200}
     ports:
       - "5090:8080"
     depends_on:
@@ -97,6 +105,7 @@ services:
     restart: unless-stopped
 
   worker:
+    container_name: payments.worker
     build:
       context: .
       dockerfile: src/Zapper.Payments.Worker/Dockerfile
@@ -104,14 +113,14 @@ services:
       <<: [*db, *common, *merchant]
       OTEL_SERVICE_NAME: zapper-payments-worker
       ACME_BASE_URL: http://acme-stub:8080
-      ACME_API_KEY: ${ACME_API_KEY:-sk_test_local_only}
+      ACME_API_KEY: ${ACME_API_KEY:?set it in .env (copy .env.example)}
       ACME_REQUEST_TIMEOUT_SECONDS: 35
       ACME_MAX_REQUESTS_PER_SECOND: 20
       FACILITATOR_NAME: ZAP
       ACQUIRER: FNB
       PAYMENT_SUBMISSION_EXPIRY_SECONDS: 60
-      OUTBOX_LEASE_SECONDS: 60
-      RECONCILER_INTERVAL_SECONDS: 10
+      OUTBOX_LEASE_SECONDS: ${OUTBOX_LEASE_SECONDS:-90}
+      RECONCILER_INTERVAL_SECONDS: ${RECONCILER_INTERVAL_SECONDS:-10}
     depends_on:
       postgres:
         condition: service_healthy
@@ -130,6 +139,7 @@ services:
     restart: unless-stopped
 
   jaeger:
+    container_name: payments.jaeger
     image: jaegertracing/jaeger:2.23.0
     profiles: ["observability"]
     ports:

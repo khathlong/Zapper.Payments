@@ -1,3 +1,5 @@
+using Zapper.Payments.Domain.Enums;
+
 namespace Zapper.Payments.Domain.Entities;
 
 public sealed class OutboxMessage
@@ -11,6 +13,8 @@ public sealed class OutboxMessage
     public DateTimeOffset AvailableAt { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
     public int Attempts { get; set; }
+    public int ClaimCount { get; set; }
+    public DateTimeOffset? FirstSentAt { get; set; }
     public string? LockedBy { get; set; }
     public DateTimeOffset? LockedUntil { get; set; }
     public DateTimeOffset? ProcessedAt { get; set; }

@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
-using Zapper.Payments.Application.Persistence;
+using Zapper.Payments.Infrastructure;
 using Zapper.Payments.Infrastructure.Persistence;
 
 namespace Zapper.Payments.IntegrationTests;
@@ -20,10 +21,11 @@ public sealed class MigrationTests
     [Test, Property("Req", "REQ-SETUP")]
     public async Task Migrations_apply_and_match_the_model()
     {
-        await using var services = new ServiceCollection()
-            .AddPaymentsDatabase(postgres.GetConnectionString())
-            .BuildServiceProvider();
-        await using var scope = services.CreateAsyncScope();
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration["PAYMENTS_DB_CONNECTION"] = postgres.GetConnectionString();
+        builder.AddInfrastructure("integration-tests");
+        using var host = builder.Build();
+        await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PaymentsDbContext>();
 
         await db.Database.MigrateAsync();
